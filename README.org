@@ -27,9 +27,21 @@ Deribit's wire. tests/conformance runs all 25 venue scenarios through it;
 tests/deribit holds wire transcripts for login, test_request, venue error
 shapes, faults, trade paging and stepped option ticks.
 
+Credentials live in one file per account,
+~/.config/venue/deribit/{testnet,mainnet} (or under $XDG_CONFIG_HOME):
+
+#+begin_example
+client_id     <id>
+client_secret <secret>
+#+end_example
+
+Credentials::load refuses a symlink, a file readable by group or others, a
+directory writable by them, and a file not owned by the home directory's
+owner. Secret never prints. Account pairs each file with its URL, so testnet
+keys never reach mainnet.
+
 examples/testnet posts a far-from-market post-only BTC-PERPETUAL order on
-test.deribit.com, amends it and cancels it. Keys come from DERIBIT_CLIENT_ID
-and DERIBIT_CLIENT_SECRET.
+test.deribit.com, amends it and cancels it.
 
 #+begin_src sh
 make check

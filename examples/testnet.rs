@@ -17,9 +17,8 @@ use venue::{
     ClientOrderId, Command, Event, InstrumentId, MarketEvent, Order, OrderEvent, OrderKind, Px,
     Qty, SessionEvent, Side, Stream, SubKey, Symbol, Tag, Tif, VenueId,
 };
-use venue_deribit::{Deribit, Secret, Settings};
+use venue_deribit::{Account, Credentials, Deribit, Settings};
 
-const TESTNET: &str = "wss://test.deribit.com/ws/api/v2";
 const VENUE: VenueId = VenueId(1);
 
 fn stderr_log() -> Log {
@@ -162,18 +161,24 @@ async fn probe(h: Handle, log: Rc<Log>, url: Url, s: Settings) -> Result<(), Str
 
 fn main() {
     let log = Rc::new(stderr_log());
-    let (Ok(client_id), Ok(secret)) = (
-        env::var("DERIBIT_CLIENT_ID"),
-        env::var("DERIBIT_CLIENT_SECRET"),
-    ) else {
-        error!(*log, "set DERIBIT_CLIENT_ID and DERIBIT_CLIENT_SECRET");
-        log.flush();
-        exit(2);
+    let account = Account::Testnet;
+    let path = env::args()
+        .nth(1)
+        .map(std::path::PathBuf::from)
+        .or_else(|| account.path())
+        .expect("a home directory");
+    let creds = match Credentials::load(&path) {
+        Ok(c) => c,
+        Err(e) => {
+            error!(*log, "credentials", error = display(e));
+            log.flush();
+            exit(2);
+        }
     };
-    let url = Url::parse(&env::args().nth(1).unwrap_or_else(|| TESTNET.to_owned())).expect("url");
+    let url = Url::parse(account.url()).expect("url");
     let settings = Settings {
-        client_id,
-        secret: Secret::new(secret),
+        client_id: creds.client_id,
+        secret: creds.secret,
         currencies: vec![Symbol::new("BTC").expect("symbol")],
         venue: VENUE,
         tag: Tag::new("probe").expect("tag"),

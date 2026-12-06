@@ -1,5 +1,8 @@
 ## Unreleased
 
+- `Credentials` and `Account`: per-account key file with owner and mode
+  checks; examples/testnet reads it instead of the environment.
+
 ## Release v0.1.0
 
 - Initial release: `Deribit` adapter (auth, heartbeat, cancel on disconnect,
