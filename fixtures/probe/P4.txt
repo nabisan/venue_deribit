@@ -1,0 +1,1 @@
+# P4 skipped: P1 capture is 4 min old, need > 30

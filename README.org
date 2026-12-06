@@ -41,11 +41,18 @@ owner. Secret never prints. Account pairs each file with its URL, so testnet
 keys never reach mainnet.
 
 examples/testnet posts a far-from-market post-only BTC-PERPETUAL order on
-test.deribit.com, amends it and cancels it.
+test.deribit.com, amends it and cancels it. examples/probe asks the venue
+the questions the docs leave open (P1-P10: close codes, IOC and FOK reply
+shapes, arrival order, market time_in_force, fee decimals, trade history,
+cancel_by_label, account limits). Each probe writes its findings and every
+frame to fixtures/probe/Pn.txt with tokens and user ids redacted, trades any
+perp position it opened back to the starting size, and never cancels orders
+it did not place. A unit test decodes every captured venue frame.
 
 #+begin_src sh
 make check
 make testnet
+make probe
 #+end_src
 
 MIT, see LICENSE.

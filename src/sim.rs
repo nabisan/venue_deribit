@@ -539,6 +539,7 @@ impl DeribitSim {
             _ => panic!("sim: bad order type {}", q.kind),
         };
         let t = match q.time_in_force {
+            _ if kind == OrderKind::Market => Tif::Ioc,
             Some("immediate_or_cancel") => Tif::Ioc,
             Some("fill_or_kill") => Tif::Fok,
             _ => Tif::Gtc,

@@ -1,0 +1,6 @@
+# P10 matching_engine: {"block_rfq_maker":{"rate":10,"burst":20},"cancel_all":{"rate":5,"burst":20},"guaranteed_mass_quotes":{"rate":2,"burst":2},"maximum_mass_quotes":{"rate":10,"burst":10},"maximum_quotes":{"rate":500,"burst":500},"spot":{"rate":5,"burst":20},"trading":{"total":{"rate":5,"burst":20}}}
+# P10 limits_per_currency: false
+# P10 non_matching_engine: {"rate":20,"burst":100}
+> +412ms <withheld>
+< +624ms <withheld>
+# limits {"matching_engine":{"block_rfq_maker":{"rate":10,"burst":20},"cancel_all":{"rate":5,"burst":20},"guaranteed_mass_quotes":{"rate":2,"burst":2},"maximum_mass_quotes":{"rate":10,"burst":10},"maximum_quotes":{"rate":500,"burst":500},"spot":{"rate":5,"burst":20},"trading":{"total":{"rate":5,"burst":20}}},"limits_per_currency":false,"non_matching_engine":{"rate":20,"burst":100}}

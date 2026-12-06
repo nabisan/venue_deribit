@@ -254,3 +254,87 @@ pub(crate) struct InstrumentMsg<'a> {
     #[json(option)]
     pub(crate) strike: Option<F9>,
 }
+
+#[cfg(test)]
+mod fixtures {
+    use std::collections::BTreeMap;
+    use std::fs;
+
+    use jsonaf::{Json, Lexer, OfJson};
+
+    use super::{Msg, OrderMsg, Page, Placed, RpcError, TradeMsg, one_or_many, route};
+
+    fn body(line: &str) -> Option<(char, &str)> {
+        let dir = line.chars().next()?;
+        let rest = line.get(2..)?.split_once(' ')?.1;
+        (matches!(dir, '<' | '>') && rest.starts_with('{')).then_some((dir, rest))
+    }
+
+    fn decode(method: &str, text: &str, counts: &mut BTreeMap<&'static str, usize>) {
+        let mut lx = Lexer::new(text);
+        let msg = route(&mut lx).unwrap_or_else(|e| panic!("route {e:?}: {text}"));
+        let kind = match msg {
+            Msg::Reply { ok: false, .. } => RpcError::of_json(&mut lx).map(|_| "error"),
+            Msg::Reply { .. } => match method {
+                "private/buy" | "private/sell" | "private/edit" => {
+                    Placed::of_json(&mut lx).map(|_| "placed")
+                }
+                "private/cancel" => OrderMsg::of_json(&mut lx).map(|_| "cancel"),
+                "private/get_user_trades_by_currency" => {
+                    Page::of_json(&mut lx).map(|_| "trade page")
+                }
+                _ => return,
+            },
+            Msg::Note { channel, .. } if channel.starts_with("user.orders") => {
+                one_or_many::<OrderMsg>(&mut lx).map(|_| "user.orders")
+            }
+            Msg::Note { channel, .. } if channel.starts_with("user.trades") => {
+                one_or_many::<TradeMsg>(&mut lx).map(|_| "user.trades")
+            }
+            Msg::Note { .. } | Msg::Beat { .. } => return,
+        };
+        let kind = kind.unwrap_or_else(|e| panic!("{method}: {e:?}: {text}"));
+        *counts.entry(kind).or_default() += 1;
+    }
+
+    #[test]
+    fn testnet_frames_decode() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/probe");
+        let mut counts = BTreeMap::new();
+        let mut files: Vec<_> = fs::read_dir(dir)
+            .expect("fixtures/probe")
+            .map(|e| e.expect("entry").path())
+            .collect();
+        files.sort();
+        for f in files {
+            let text = fs::read_to_string(&f).expect("read");
+            let mut methods: BTreeMap<String, String> = BTreeMap::new();
+            for (dir, j) in text.lines().filter_map(body) {
+                let tree = Json::parse(j).expect("fixture json");
+                let id = tree.get("id").map(ToString::to_string).unwrap_or_default();
+                if dir == '>' {
+                    let m = tree
+                        .get("method")
+                        .and_then(Json::as_str)
+                        .unwrap_or_default();
+                    methods.insert(id, m.to_owned());
+                } else {
+                    decode(methods.get(&id).map_or("", String::as_str), j, &mut counts);
+                }
+            }
+        }
+        for kind in [
+            "placed",
+            "cancel",
+            "error",
+            "trade page",
+            "user.orders",
+            "user.trades",
+        ] {
+            assert!(
+                counts.get(kind).copied().unwrap_or(0) > 0,
+                "no {kind} frame decoded: {counts:?}"
+            );
+        }
+    }
+}

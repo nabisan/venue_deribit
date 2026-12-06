@@ -8,4 +8,7 @@ check:
 testnet:
 	cargo run --example testnet
 
-.PHONY: check testnet
+probe:
+	cargo run --example probe
+
+.PHONY: check testnet probe

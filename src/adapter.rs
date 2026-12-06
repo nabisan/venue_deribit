@@ -472,6 +472,14 @@ impl Deribit {
                 };
                 self.apply(f, now, out);
             }
+            "rejected" if o.cancel_reason.is_some() => {
+                let f = Fact::Canceled {
+                    coid,
+                    voi: Some(voi),
+                    venue_ts,
+                };
+                self.apply(f, now, out);
+            }
             "rejected" => {
                 if let Some(coid) = coid {
                     let text = o.reject_reason.unwrap_or("rejected").to_owned();
@@ -829,6 +837,7 @@ impl Deribit {
         let inst = self.gate_instrument(o.instrument, px);
         let mut caps = CAPS;
         caps.flags.post_only = o.tif == Tif::Gtc;
+        caps.kinds.fok = px.is_some();
         let mut g = Gate {
             caps,
             instrument: inst.as_ref(),
@@ -840,10 +849,10 @@ impl Deribit {
         }
         let label = self.label_of(o.coid);
         let tif = match (o.kind, o.tif) {
+            (OrderKind::Market, _) => None,
             (_, Tif::Ioc) => Some("immediate_or_cancel"),
             (_, Tif::Fok) => Some("fill_or_kill"),
-            (OrderKind::Limit(_), Tif::Gtc) => Some("good_til_cancelled"),
-            (OrderKind::Market, Tif::Gtc) => None,
+            (_, Tif::Gtc) => Some("good_til_cancelled"),
         };
         let flag = |b: bool| b.then_some(true);
         let p = rpc::Place {

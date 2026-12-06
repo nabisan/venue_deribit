@@ -255,7 +255,7 @@ fn venue_shapes() {
     });
     h.inject(concat!(
         r#"{"jsonrpc":"2.0","id":11,"result":{"order":{"order_id":"31435","instrument_name":"BTC-PERP","#,
-        r#""direction":"buy","order_state":"cancelled","cancel_reason":"edit_post_only_reject","#,
+        r#""direction":"buy","order_state":"rejected","cancel_reason":"edit_post_only_reject","#,
         r#""time_in_force":"good_til_cancelled","amount":20,"filled_amount":10,"price":100.0,"label":"t.1","#,
         r#""replaced":true},"trades":[]},"testnet":true}"#
     ));
@@ -279,7 +279,7 @@ fn venue_shapes() {
         < {"jsonrpc":"2.0","id":10,"error":{"code":10028,"message":"too_many_requests","data":{"reason":"rate limit"}},"testnet":true}
           rejected c4 venue 10028 too_many_requests: {"reason":"rate limit"}
         > {"jsonrpc":"2.0","id":11,"method":"private/edit","params":{"order_id":"31435","amount":20.000000000,"price":101.000000000,"post_only":true,"reject_post_only":true}}
-        < {"jsonrpc":"2.0","id":11,"result":{"order":{"order_id":"31435","instrument_name":"BTC-PERP","direction":"buy","order_state":"cancelled","cancel_reason":"edit_post_only_reject","time_in_force":"good_til_cancelled","amount":20,"filled_amount":10,"price":100.0,"label":"t.1","replaced":true},"trades":[]},"testnet":true}
+        < {"jsonrpc":"2.0","id":11,"result":{"order":{"order_id":"31435","instrument_name":"BTC-PERP","direction":"buy","order_state":"rejected","cancel_reason":"edit_post_only_reject","time_in_force":"good_til_cancelled","amount":20,"filled_amount":10,"price":100.0,"label":"t.1","replaced":true},"trades":[]},"testnet":true}
           canceled c1
         "#
     );
