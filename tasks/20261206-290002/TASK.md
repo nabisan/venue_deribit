@@ -27,4 +27,8 @@ P8 inconclusive: the account has no trades older than a day.
 P9 cancel_by_label returns a count; detailed=true returns
    [{type, result:[orders]}]; unknown label returns 0.
 P10 limits: matching_engine lanes, non_matching_engine 20/s burst 100.
-Open: P4 (needs the P1 orders more than 30 minutes old), P8.
+P4 get_order_state 33 min after close: the cancelled order returns 10004
+   order_not_found; filled orders still return order_state filled. A
+   not-found after a cancel is ambiguous, so a per-order query (venue task
+   280005) can settle fills late but never proves a cancel.
+Open: P8 (needs an account with trades older than a day).

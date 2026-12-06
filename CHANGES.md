@@ -1,5 +1,7 @@
 ## Unreleased
 
+## Release v0.1.1
+
 - `Credentials` and `Account`: per-account key file with owner and mode
   checks; examples/testnet reads it instead of the environment.
 - examples/probe and fixtures/probe: testnet answers to probes P1-P10, and a
