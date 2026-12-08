@@ -1,5 +1,7 @@
 use time_ns::Time;
-use venue::{Instrument, InstrumentId, InstrumentKind, Px, Right, Symbol, VenueId};
+use venue::{
+    Amount, Instrument, InstrumentId, InstrumentKind, Margin, Px, Right, Symbol, Value, VenueId,
+};
 
 use crate::wire::InstrumentMsg;
 
@@ -40,6 +42,20 @@ pub(crate) fn map(m: &InstrumentMsg<'_>, venue: VenueId) -> Option<(Instrument, 
         _ => return None,
     };
     let base = sym(m.base_currency)?;
+    let one = Amount::lit("1");
+    let (value, margin) = match kind {
+        InstrumentKind::Perp | InstrumentKind::Future => (
+            if m.instrument_type == Some("reversed") {
+                Value::Inverse(one)
+            } else {
+                Value::Linear(one)
+            },
+            Margin::Variation,
+        ),
+        InstrumentKind::Option { .. } | InstrumentKind::Spot => {
+            (Value::Linear(one), Margin::Premium)
+        }
+    };
     let expiry = match kind {
         InstrumentKind::Perp | InstrumentKind::Spot => None,
         _ => Some(ms(m.expiration_timestamp)),
@@ -53,11 +69,11 @@ pub(crate) fn map(m: &InstrumentMsg<'_>, venue: VenueId) -> Option<(Instrument, 
         tick: m.tick_size,
         lot: m.min_trade_amount,
         min_qty: m.min_trade_amount,
-        multiplier: m.contract_size,
+        value,
+        margin,
         base,
         quote: sym(m.quote_currency)?,
         settle: m.settlement_currency.map_or(Some(base), sym)?,
-        inverse: m.instrument_type == Some("reversed"),
         expiry,
     };
     let ticks = Ticks {

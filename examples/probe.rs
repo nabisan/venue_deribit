@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::fs;
 use std::num::NonZero;
@@ -18,14 +18,19 @@ use time_ns::{Span, Time, WallClock};
 use venue_deribit::{Account, Credentials};
 
 const PERP: &str = "BTC-PERPETUAL";
-const ALL: [&str; 10] = ["P10", "P2", "P5", "P9", "P1", "P3", "P6", "P7", "P8", "P4"];
+const ALL: [&str; 11] = [
+    "P10", "P2", "P5", "P9", "P1", "P3", "P6", "P7", "P8", "P4", "P11",
+];
+const DAY: i64 = 86_400_000;
 static NULL: Json = Json::Null;
-const REDACT: [&str; 5] = [
+const REDACT: [&str; 7] = [
     "access_token",
     "refresh_token",
     "signature",
     "client_id",
     "user_id",
+    "username",
+    "ip",
 ];
 
 fn stderr_log() -> Log {
@@ -645,6 +650,138 @@ async fn p10(w: &mut Wire, f: &mut Vec<String>) -> Result<(), String> {
     Ok(())
 }
 
+async fn p11(w: &mut Wire, f: &mut Vec<String>) -> Result<(), String> {
+    let end = w.ts.now().unix_ns() / 1_000_000;
+    let start = end - 30 * DAY;
+    for cur in ["BTC", "USDC"] {
+        let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
+        let mut cont = String::new();
+        loop {
+            let params = format!(
+                r#"{{"currency":"{cur}","start_timestamp":{start},"end_timestamp":{end},"count":1000{cont}}}"#
+            );
+            let r = w.ok("private/get_transaction_log", &params).await?;
+            if let Some(Json::Array(logs)) = r.get("logs") {
+                for row in logs {
+                    *kinds.entry(show(row, &["type"])).or_default() += 1;
+                }
+            }
+            match r.get("continuation").and_then(Json::as_num) {
+                Some(c) => cont = format!(r#","continuation":{}"#, c.as_str()),
+                None => break,
+            }
+            w.drain(Span::seconds(1)).await?;
+        }
+        if kinds.is_empty() {
+            f.push(format!("{cur}: no rows in 30 days"));
+        }
+        for (k, n) in kinds {
+            f.push(format!("{cur} {k}: {n}"));
+        }
+    }
+    Ok(())
+}
+
+async fn buy_at_ask(w: &mut Wire, name: &str, amount: &str) -> Result<String, String> {
+    let t = w
+        .ok(
+            "public/ticker",
+            &format!(r#"{{"instrument_name":"{name}"}}"#),
+        )
+        .await?;
+    let ask = num(&t, &["best_ask_price"]).ok_or_else(|| format!("{name}: no ask"))?;
+    let label = w.label();
+    let r = w
+        .call(
+            "private/buy",
+            &format!(
+                r#"{{"instrument_name":"{name}","label":"{label}","amount":{amount},"type":"limit","price":{ask},"time_in_force":"immediate_or_cancel"}}"#
+            ),
+        )
+        .await?;
+    Ok(format!(
+        "buy {amount} {name} @ {ask}: {} filled {}",
+        outcome(&r),
+        show(&r, &["result", "order", "filled_amount"])
+    ))
+}
+
+async fn positions(w: &mut Wire) -> Result<Vec<(String, f64)>, String> {
+    let p = w
+        .ok("private/get_positions", r#"{"currency":"BTC"}"#)
+        .await?;
+    let Json::Array(rows) = &p else {
+        return Err("get_positions: not an array".to_owned());
+    };
+    Ok(rows
+        .iter()
+        .filter_map(|r| Some((show(r, &["instrument_name"]), num(r, &["size"])?)))
+        .filter(|(_, s)| *s != 0.0)
+        .collect())
+}
+
+async fn p12(w: &mut Wire, f: &mut Vec<String>) -> Result<(), String> {
+    for (name, size) in positions(w).await? {
+        let r = w
+            .call(
+                "private/close_position",
+                &format!(r#"{{"instrument_name":"{name}","type":"market"}}"#),
+            )
+            .await?;
+        f.push(format!("close {name} {size}: {}", outcome(&r)));
+    }
+    let open = w.ok("private/get_open_orders", "{}").await?;
+    if let Json::Array(o) = &open {
+        f.push(format!("open orders left untouched: {}", o.len()));
+    }
+    f.push(buy_at_ask(w, PERP, "10").await?);
+    let idx = w
+        .ok("public/get_index_price", r#"{"index_name":"btc_usd"}"#)
+        .await?;
+    let s = num(&idx, &["index_price"]).ok_or("no index price")?;
+    let now = w.ts.now().unix_ns() / 1_000_000;
+    let ins = w
+        .ok(
+            "public/get_instruments",
+            r#"{"currency":"BTC","kind":"option","expired":false}"#,
+        )
+        .await?;
+    let Json::Array(ins) = &ins else {
+        return Err("get_instruments: not an array".to_owned());
+    };
+    let calls: Vec<(i64, f64, String)> = ins
+        .iter()
+        .filter(|i| show(i, &["option_type"]) == "call")
+        .filter_map(|i| {
+            Some((
+                show(i, &["expiration_timestamp"]).parse().ok()?,
+                num(i, &["strike"])?,
+                show(i, &["instrument_name"]),
+            ))
+        })
+        .filter(|(e, _, _)| *e > now + 3_600_000 && *e < now + 2 * DAY)
+        .collect();
+    let first = calls.iter().map(|c| c.0).min().ok_or("no daily calls")?;
+    let day: Vec<&(i64, f64, String)> = calls.iter().filter(|c| c.0 == first).collect();
+    let itm = day
+        .iter()
+        .filter(|c| c.1 <= s * 0.97)
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .ok_or("no ITM daily call")?;
+    let otm = day
+        .iter()
+        .filter(|c| c.1 >= s * 1.03)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .ok_or("no OTM daily call")?;
+    f.push(format!("index {s}"));
+    f.push(buy_at_ask(w, &itm.2, "0.1").await?);
+    f.push(buy_at_ask(w, &otm.2, "0.1").await?);
+    for (name, size) in positions(w).await? {
+        f.push(format!("holding {name} {size}"));
+    }
+    Ok(())
+}
+
 async fn probe(w: &mut Wire, name: &str, dir: &Path) -> Result<Vec<String>, String> {
     let mut f = Vec::new();
     match name {
@@ -658,6 +795,8 @@ async fn probe(w: &mut Wire, name: &str, dir: &Path) -> Result<Vec<String>, Stri
         "P8" => p8(w, &mut f).await,
         "P9" => p9(w, &mut f).await,
         "P10" => p10(w, &mut f).await,
+        "P11" => p11(w, &mut f).await,
+        "P12" => p12(w, &mut f).await,
         _ => Err(format!("unknown probe {name}")),
     }?;
     Ok(f)

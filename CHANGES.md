@@ -1,5 +1,13 @@
 ## Unreleased
 
+- Instruments map to venue v0.2.0 `Value` and `Margin`: futures and perps
+  are `Inverse(1)` when reversed, else `Linear(1)`, with `Variation`;
+  options and spot are `Linear(1)` with `Premium`. `contract_size` is no
+  longer read.
+- Probes P11 (transaction log, read only) and P12 (flatten, then hold a
+  perp and two daily calls across settlement). Fixtures redact `username`
+  and `ip`.
+
 ## Release v0.1.1
 
 - `Credentials` and `Account`: per-account key file with owner and mode

@@ -7,7 +7,7 @@ use venue::mock::{Exchange, Note, Reply, Resting, Target, Trade};
 use venue::suite::{Bad, Sim};
 use venue::{
     Frame, Frames, Instrument, InstrumentId, InstrumentKind, Level, Liquidity, OrderKind, Right,
-    Side, Symbol, Tif, VenueId, VenueOrderId,
+    Side, Symbol, Tif, Value, VenueId, VenueOrderId,
 };
 
 use crate::auth::Secret;
@@ -348,12 +348,19 @@ fn instrument_obj(i: &Instrument) -> InstrumentObj<'_> {
         tick_size: i.tick,
         tick_size_steps: Vec::new(),
         min_trade_amount: i.lot,
-        contract_size: i.multiplier,
+        contract_size: match i.value {
+            Value::Inverse(_) => i.lot,
+            Value::Linear(_) => F9::lit("1"),
+        },
         base_currency: i.base.as_str(),
         quote_currency: i.quote.as_str(),
         settlement_currency: i.settle.as_str(),
         settlement_period: period,
-        instrument_type: if i.inverse { "reversed" } else { "linear" },
+        instrument_type: if i.settle == i.base {
+            "reversed"
+        } else {
+            "linear"
+        },
         expiration_timestamp: i.expiry.map_or(PERPETUAL_EXPIRY_MS, ms),
         option_type,
         strike,

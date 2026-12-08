@@ -184,7 +184,7 @@ fn login() {
         > {"jsonrpc":"2.0","id":4,"method":"public/get_instruments","params":{"currency":"BTC","expired":false}}
         < {"jsonrpc":"2.0","id":2,"result":"ok","usIn":1800000000000000,"usOut":1800000000000000,"usDiff":0,"testnet":true}
         < {"jsonrpc":"2.0","id":3,"result":"ok","usIn":1800000000000000,"usOut":1800000000000000,"usDiff":0,"testnet":true}
-        < {"jsonrpc":"2.0","id":4,"result":[{"instrument_name":"BTC-PERP","kind":"future","tick_size":0.500000000,"tick_size_steps":[],"min_trade_amount":10.000000000,"contract_size":10.000000000,"base_currency":"BTC","quote_currency":"USD","settlement_currency":"BTC","settlement_period":"perpetual","instrument_type":"reversed","expiration_timestamp":32503708800000,"is_active":true},{"instrument_name":"BTC-29JAN27-100000-C","kind":"option","tick_size":0.000500000,"tick_size_steps":[],"min_trade_amount":0.100000000,"contract_size":1.000000000,"base_currency":"BTC","quote_currency":"BTC","settlement_currency":"BTC","settlement_period":"month","instrument_type":"linear","expiration_timestamp":1801382400000,"option_type":"call","strike":100000.000000000,"is_active":true}],"usIn":1800000000000000,"usOut":1800000000000000,"usDiff":0,"testnet":true}
+        < {"jsonrpc":"2.0","id":4,"result":[{"instrument_name":"BTC-PERP","kind":"future","tick_size":0.500000000,"tick_size_steps":[],"min_trade_amount":10.000000000,"contract_size":10.000000000,"base_currency":"BTC","quote_currency":"USD","settlement_currency":"BTC","settlement_period":"perpetual","instrument_type":"reversed","expiration_timestamp":32503708800000,"is_active":true},{"instrument_name":"BTC-29JAN27-100000-C","kind":"option","tick_size":0.000500000,"tick_size_steps":[],"min_trade_amount":0.100000000,"contract_size":1.000000000,"base_currency":"BTC","quote_currency":"BTC","settlement_currency":"BTC","settlement_period":"month","instrument_type":"reversed","expiration_timestamp":1801382400000,"option_type":"call","strike":100000.000000000,"is_active":true}],"usIn":1800000000000000,"usOut":1800000000000000,"usDiff":0,"testnet":true}
           syncing
         > {"jsonrpc":"2.0","id":5,"method":"private/subscribe","params":{"channels":["user.orders.any.any.raw","user.trades.any.any.raw"]}}
         > {"jsonrpc":"2.0","id":6,"method":"private/get_open_orders","params":{}}
@@ -340,7 +340,7 @@ fn paging() {
         > {"jsonrpc":"2.0","id":9,"method":"public/set_heartbeat","params":{"interval":30}}
         > {"jsonrpc":"2.0","id":10,"method":"public/get_instruments","params":{"currency":"BTC","expired":false}}
         < {"jsonrpc":"2.0","id":9,"result":"ok","usIn":1800000000000000,"usOut":1800000000000000,"usDiff":0,"testnet":true}
-        < {"jsonrpc":"2.0","id":10,"result":[{"instrument_name":"BTC-PERP","kind":"future","tick_size":0.500000000,"tick_size_steps":[],"min_trade_amount":10.000000000,"contract_size":10.000000000,"base_currency":"BTC","quote_currency":"USD","settlement_currency":"BTC","settlement_period":"perpetual","instrument_type":"reversed","expiration_timestamp":32503708800000,"is_active":true},{"instrument_name":"BTC-29JAN27-100000-C","kind":"option","tick_size":0.000500000,"tick_size_steps":[],"min_trade_amount":0.100000000,"contract_size":1.000000000,"base_currency":"BTC","quote_currency":"BTC","settlement_currency":"BTC","settlement_period":"month","instrument_type":"linear","expiration_timestamp":1801382400000,"option_type":"call","strike":100000.000000000,"is_active":true}],"usIn":1800000000000000,"usOut":1800000000000000,"usDiff":0,"testnet":true}
+        < {"jsonrpc":"2.0","id":10,"result":[{"instrument_name":"BTC-PERP","kind":"future","tick_size":0.500000000,"tick_size_steps":[],"min_trade_amount":10.000000000,"contract_size":10.000000000,"base_currency":"BTC","quote_currency":"USD","settlement_currency":"BTC","settlement_period":"perpetual","instrument_type":"reversed","expiration_timestamp":32503708800000,"is_active":true},{"instrument_name":"BTC-29JAN27-100000-C","kind":"option","tick_size":0.000500000,"tick_size_steps":[],"min_trade_amount":0.100000000,"contract_size":1.000000000,"base_currency":"BTC","quote_currency":"BTC","settlement_currency":"BTC","settlement_period":"month","instrument_type":"reversed","expiration_timestamp":1801382400000,"option_type":"call","strike":100000.000000000,"is_active":true}],"usIn":1800000000000000,"usOut":1800000000000000,"usDiff":0,"testnet":true}
           syncing
         > {"jsonrpc":"2.0","id":11,"method":"private/subscribe","params":{"channels":["user.orders.any.any.raw","user.trades.any.any.raw"]}}
         > {"jsonrpc":"2.0","id":12,"method":"private/get_open_orders","params":{}}
@@ -409,7 +409,7 @@ fn stepped_tick() {
         > {"jsonrpc":"2.0","id":3,"method":"public/get_instruments","params":{"currency":"BTC","expired":false}}
         < {"jsonrpc":"2.0","id":2,"result":"ok"}
         < {"jsonrpc":"2.0","id":3,"result":[{"instrument_name":"BTC-29JAN27-100000-C","kind":"option","tick_size":0.0001,"tick_size_steps":[{"above_price":0.005,"tick_size":0.0005}],"min_trade_amount":0.1,"contract_size":1.0,"base_currency":"BTC","quote_currency":"BTC","settlement_currency":"BTC","settlement_period":"month","instrument_type":"reversed","expiration_timestamp":1801382400000,"option_type":"call","strike":100000.0,"is_active":true}]}
-          instrument BTC-29JAN27-100000-C
+          instrument BTC-29JAN27-100000-C linear 1 premium lot 0.1 settle BTC
           syncing
         > {"jsonrpc":"2.0","id":4,"method":"private/subscribe","params":{"channels":["user.orders.any.any.raw","user.trades.any.any.raw"]}}
         > {"jsonrpc":"2.0","id":5,"method":"private/get_open_orders","params":{}}
@@ -432,11 +432,51 @@ fn stepped_tick() {
     );
 }
 
+fn instrument_value() {
+    let mut h = H::new(false, 2, Span::seconds(600));
+    h.live = false;
+    let at = h.now;
+    h.input(&InputRef::Link { at, link: Link::Up });
+    h.inject(r#"{"jsonrpc":"2.0","id":1,"result":{"access_token":"a","expires_in":900,"refresh_token":"r","scope":"connection trade:read_write","token_type":"bearer"}}"#);
+    h.inject(r#"{"jsonrpc":"2.0","id":2,"result":"ok"}"#);
+    h.inject(concat!(
+        r#"{"jsonrpc":"2.0","id":3,"result":["#,
+        r#"{"instrument_name":"BTC-PERPETUAL","kind":"future","tick_size":0.5,"min_trade_amount":10.0,"#,
+        r#""contract_size":10.0,"base_currency":"BTC","quote_currency":"USD","settlement_currency":"BTC","#,
+        r#""settlement_period":"perpetual","instrument_type":"reversed","expiration_timestamp":32503708800000},"#,
+        r#"{"instrument_name":"BTC-11DEC26","kind":"future","tick_size":2.5,"min_trade_amount":10.0,"#,
+        r#""contract_size":10.0,"base_currency":"BTC","quote_currency":"USD","settlement_currency":"BTC","#,
+        r#""settlement_period":"week","instrument_type":"reversed","expiration_timestamp":1797062400000},"#,
+        r#"{"instrument_name":"BTC-11DEC26-40000-C","kind":"option","tick_size":0.0001,"min_trade_amount":0.1,"#,
+        r#""contract_size":1.0,"base_currency":"BTC","quote_currency":"BTC","settlement_currency":"BTC","#,
+        r#""settlement_period":"week","instrument_type":"reversed","expiration_timestamp":1797062400000,"#,
+        r#""option_type":"call","strike":40000.0},"#,
+        r#"{"instrument_name":"BTC_USDC-PERPETUAL","kind":"future","tick_size":0.1,"min_trade_amount":0.0001,"#,
+        r#""contract_size":0.0001,"base_currency":"BTC","quote_currency":"USDC","settlement_currency":"USDC","#,
+        r#""settlement_period":"perpetual","instrument_type":"linear","expiration_timestamp":32503708800000}"#,
+        r#"]}"#
+    ));
+    expect!(
+        r#"
+          up
+        < {"jsonrpc":"2.0","id":1,"result":{"access_token":"a","expires_in":900,"refresh_token":"r","scope":"connection trade:read_write","token_type":"bearer"}}
+        < {"jsonrpc":"2.0","id":2,"result":"ok"}
+        < {"jsonrpc":"2.0","id":3,"result":[{"instrument_name":"BTC-PERPETUAL","kind":"future","tick_size":0.5,"min_trade_amount":10.0,"contract_size":10.0,"base_currency":"BTC","quote_currency":"USD","settlement_currency":"BTC","settlement_period":"perpetual","instrument_type":"reversed","expiration_timestamp":32503708800000},{"instrument_name":"BTC-11DEC26","kind":"future","tick_size":2.5,"min_trade_amount":10.0,"contract_size":10.0,"base_currency":"BTC","quote_currency":"USD","settlement_currency":"BTC","settlement_period":"week","instrument_type":"reversed","expiration_timestamp":1797062400000},{"instrument_name":"BTC-11DEC26-40000-C","kind":"option","tick_size":0.0001,"min_trade_amount":0.1,"contract_size":1.0,"base_currency":"BTC","quote_currency":"BTC","settlement_currency":"BTC","settlement_period":"week","instrument_type":"reversed","expiration_timestamp":1797062400000,"option_type":"call","strike":40000.0},{"instrument_name":"BTC_USDC-PERPETUAL","kind":"future","tick_size":0.1,"min_trade_amount":0.0001,"contract_size":0.0001,"base_currency":"BTC","quote_currency":"USDC","settlement_currency":"USDC","settlement_period":"perpetual","instrument_type":"linear","expiration_timestamp":32503708800000}]}
+          instrument BTC-PERPETUAL inverse 1 variation lot 10 settle BTC
+          instrument BTC-11DEC26 inverse 1 variation lot 10 settle BTC
+          instrument BTC-11DEC26-40000-C linear 1 premium lot 0.1 settle BTC
+          instrument BTC_USDC-PERPETUAL linear 1 variation lot 0.0001 settle USDC
+          syncing
+        "#
+    );
+}
+
 expect_test::main!(
     login,
     test_request,
     venue_shapes,
     faults,
     paging,
-    stepped_tick
+    stepped_tick,
+    instrument_value
 );

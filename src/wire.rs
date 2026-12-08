@@ -239,7 +239,6 @@ pub(crate) struct InstrumentMsg<'a> {
     #[json(default = Vec::new())]
     pub(crate) tick_size_steps: Vec<TickStep>,
     pub(crate) min_trade_amount: F9,
-    pub(crate) contract_size: F9,
     pub(crate) base_currency: &'a str,
     pub(crate) quote_currency: &'a str,
     #[json(option)]
