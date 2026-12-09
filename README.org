@@ -1,53 +1,10 @@
 #+OPTIONS: ^:nil
 
-venue_deribit: Deribit JSON-RPC v2 adapter for venue. A sans-IO state machine
-over the venue Adapter contract, plus a websocket Conn for shell::run.
+venue_deribit: Deribit JSON-RPC v2 adapter for venue.
 
-Login runs public/auth (client_signature, HMAC-SHA256), set_heartbeat,
-optional enable_cancel_on_disconnect and get_instruments per currency, then
-syncs: subscribes user.orders and user.trades raw, reads get_open_orders and
-pages get_user_trades_by_currency, and hands both to orders::Orders. Facts
-arriving while syncing are held and applied after reconcile. Orders carry the
-label "<tag>.<coid>"; amend and cancel go by order_id once acked and by label
-before. Every book depth rides book.{inst}.raw with change_id chaining; a gap
-resubscribes. Option ticks follow tick_size_steps. Numbers decode straight to
-Fixed<9>; more decimals is a fault.
+Sans-IO state machine plus a websocket Conn for shell::run.
 
 Architectures: x86_64, arm64.
-
-#+begin_src rust
-let s = Settings { client_id, secret: Secret::new(key), currencies, .. };
-let conn = || venue_deribit::connect(&h, &url, &cfg);
-shell::run(h.kernel().clone(), Deribit::new(s, &[]), conn, retry,
-           commands, events, |i| journal.write(i)).await;
-#+end_src
-
-Feature suite adds DeribitSim, the venue suite's mock exchange speaking
-Deribit's wire. tests/conformance runs all 25 venue scenarios through it;
-tests/deribit holds wire transcripts for login, test_request, venue error
-shapes, faults, trade paging and stepped option ticks.
-
-Credentials live in one file per account,
-~/.config/venue/deribit/{testnet,mainnet} (or under $XDG_CONFIG_HOME):
-
-#+begin_example
-client_id     <id>
-client_secret <secret>
-#+end_example
-
-Credentials::load refuses a symlink, a file readable by group or others, a
-directory writable by them, and a file not owned by the home directory's
-owner. Secret never prints. Account pairs each file with its URL, so testnet
-keys never reach mainnet.
-
-examples/testnet posts a far-from-market post-only BTC-PERPETUAL order on
-test.deribit.com, amends it and cancels it. examples/probe asks the venue
-the questions the docs leave open (P1-P10: close codes, IOC and FOK reply
-shapes, arrival order, market time_in_force, fee decimals, trade history,
-cancel_by_label, account limits). Each probe writes its findings and every
-frame to fixtures/probe/Pn.txt with tokens and user ids redacted, trades any
-perp position it opened back to the starting size, and never cancels orders
-it did not place. A unit test decodes every captured venue frame.
 
 #+begin_src sh
 make check
