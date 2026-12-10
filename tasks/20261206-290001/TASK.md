@@ -1,6 +1,6 @@
 # Release v0.1.0
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
 - TAGS: release
 

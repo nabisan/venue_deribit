@@ -348,7 +348,7 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 [[package]]
 name = "venue"
 version = "0.2.0"
-source = "git+https://github.com/nabisan/venue?rev=fac6b5c1e8f45218258aaf69c8cd0267b6a16c2c#fac6b5c1e8f45218258aaf69c8cd0267b6a16c2c"
+source = "git+https://github.com/nabisan/venue?tag=v0.2.0#fac6b5c1e8f45218258aaf69c8cd0267b6a16c2c"
 dependencies = [
  "async_kernel",
  "bin_prot",
@@ -359,7 +359,7 @@ dependencies = [
 
 [[package]]
 name = "venue_deribit"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "async_kernel",
  "async_ssl",

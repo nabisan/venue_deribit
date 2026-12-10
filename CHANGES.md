@@ -1,4 +1,4 @@
-## Unreleased
+## Release v0.1.2
 
 - Instruments map to venue v0.2.0 `Value` and `Margin`: futures and perps
   are `Inverse(1)` when reversed, else `Linear(1)`, with `Variation`;

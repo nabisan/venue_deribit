@@ -1,6 +1,6 @@
 [package]
 name = "venue_deribit"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -15,7 +15,7 @@ fixed = { git = "https://github.com/nabisan/fixed", tag = "v0.3.0" }
 jsonaf = { git = "https://github.com/nabisan/jsonaf", tag = "v0.1.0" }
 persistent_connection = { git = "https://github.com/nabisan/persistent_connection", tag = "v0.1.0" }
 time_ns = { git = "https://github.com/nabisan/time_ns", tag = "v0.2.0" }
-venue = { git = "https://github.com/nabisan/venue", rev = "fac6b5c1e8f45218258aaf69c8cd0267b6a16c2c" }
+venue = { git = "https://github.com/nabisan/venue", tag = "v0.2.0" }
 
 [dev-dependencies]
 async_ssl = { git = "https://github.com/nabisan/async_ssl", tag = "v0.1.0" }
