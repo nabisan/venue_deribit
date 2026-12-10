@@ -1,3 +1,10 @@
+## Unreleased
+
+## Release v0.1.3
+
+- Depend on async_unix v0.3.1, async_websocket v0.1.1 and async_ssl v0.1.1.
+  async_unix v0.3.1 bounds an idle wait by the time left to the nearest alarm.
+
 ## Release v0.1.2
 
 - Instruments map to venue v0.2.0 `Value` and `Margin`: futures and perps

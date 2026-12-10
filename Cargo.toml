@@ -1,6 +1,6 @@
 [package]
 name = "venue_deribit"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -8,8 +8,8 @@ repository = "https://github.com/nabisan/venue_deribit"
 
 [dependencies]
 async_kernel = { git = "https://github.com/nabisan/async_kernel", tag = "v0.3.0" }
-async_unix = { git = "https://github.com/nabisan/async_unix", tag = "v0.2.0" }
-async_websocket = { git = "https://github.com/nabisan/async_websocket", tag = "v0.1.0" }
+async_unix = { git = "https://github.com/nabisan/async_unix", tag = "v0.3.1" }
+async_websocket = { git = "https://github.com/nabisan/async_websocket", tag = "v0.1.1" }
 aws-lc-rs = "1"
 fixed = { git = "https://github.com/nabisan/fixed", tag = "v0.3.0" }
 jsonaf = { git = "https://github.com/nabisan/jsonaf", tag = "v0.1.0" }
@@ -18,7 +18,7 @@ time_ns = { git = "https://github.com/nabisan/time_ns", tag = "v0.2.0" }
 venue = { git = "https://github.com/nabisan/venue", tag = "v0.2.0" }
 
 [dev-dependencies]
-async_ssl = { git = "https://github.com/nabisan/async_ssl", tag = "v0.1.0" }
+async_ssl = { git = "https://github.com/nabisan/async_ssl", tag = "v0.1.1" }
 expect_test = { git = "https://github.com/nabisan/expect_test", tag = "v0.1.0" }
 log_syntax = { git = "https://github.com/nabisan/log_syntax", tag = "v0.1.0" }
 thread_log = { git = "https://github.com/nabisan/thread_log", tag = "v0.1.0" }
